@@ -160,7 +160,7 @@ with st.sidebar:
         "4 - Água cobrindo pneu / Correnteza (Intransitável)": 4,
         "5 - Inundação severa / Risco de resgate": 5
     }
-    nivel_txt = st.select_slider("🌊 Nível da Água na Via:", options=list(nivel_opcoes.keys()), value="3 - Água até metade da roda (Risco moderado)")
+    nivel_txt = st.selectbox("🌊 Nível da Água na Via:", options=list(nivel_opcoes.keys()), index=2)
     obs_texto = st.text_input("📝 Ponto de referência (Rua / Av.):", placeholder="Ex: Av. Cristóvão Colombo / Próximo ao canal")
 
     if st.button("🚨 ENVIAR ALERTA AGORA", use_container_width=True, type="primary"):
