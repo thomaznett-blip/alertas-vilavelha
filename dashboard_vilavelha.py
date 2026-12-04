@@ -1,5 +1,6 @@
 import streamlit as st
 import pandas as pd
+import pydeck as pdk
 import requests
 import json
 import os
@@ -17,6 +18,7 @@ ARQUIVO_DADOS = "alertas_vilavelha.json"
 
 BAIRROS_VV = {
     "Cobilândia": {"lat": -20.3489, "lon": -40.3175, "alt": 1.2, "bacia": "Canal de Guaranhuns", "mult": 1.5},
+    "Araçás": {"lat": -20.3686, "lon": -40.3208, "alt": 1.5, "bacia": "Canal de Guaranhuns", "mult": 1.5},
     "Praia de Itaparica": {"lat": -20.3694, "lon": -40.2961, "alt": 2.1, "bacia": "Canal da Costa", "mult": 1.3},
     "Itapuã": {"lat": -20.3519, "lon": -40.2892, "alt": 2.4, "bacia": "Canal da Costa", "mult": 1.3},
     "Praia da Costa": {"lat": -20.3389, "lon": -40.2847, "alt": 2.8, "bacia": "Canal da Costa", "mult": 1.2},
@@ -33,6 +35,10 @@ BAIRROS_VV = {
     "Barra do Jucu": {"lat": -20.4056, "lon": -40.3211, "alt": 1.9, "bacia": "Foz do Rio Jucu", "mult": 1.4},
     "Ponta da Fruta": {"lat": -20.5186, "lon": -40.3694, "alt": 2.5, "bacia": "Litoral Sul", "mult": 1.1}
 }
+
+COR_VERMELHO = list((239, 68, 68, 220))
+COR_AMARELO = list((245, 158, 11, 220))
+COR_VERDE = list((16, 185, 129, 220))
 
 def haversine_metros(lat1, lon1, lat2, lon2):
     R = 6371000.0
@@ -61,18 +67,21 @@ def registrar_novo(bairro, severidade, descricao):
     indice = round(((severidade * 0.4) + ((5.0 - info["alt"]) * 0.6)) * info["mult"], 2)
     if indice >= 3.2 or severidade >= 4:
         classe = "CRÍTICO / INTRANSITÁVEL"
+        cor_rgb = COR_VERMELHO
     elif indice >= 2.2 or severidade == 3:
         classe = "ATENÇÃO / RISCO MODERADO"
+        cor_rgb = COR_AMARELO
     else:
         classe = "OBSERVAÇÃO / PASSAGEM LIVRE"
+        cor_rgb = COR_VERDE
 
     alertas = carregar_alertas()
     for a in alertas:
         if haversine_metros(info["lat"], info["lon"], a["lat"], a["lon"]) <= 200.0:
             a["confirmacoes"] = a.get("confirmacoes", 1) + 1
             a["timestamp"] = datetime.now().strftime("%d/%m/%Y %H:%M")
-            if severidade >= 4:
-                a["classificacao"] = "CRÍTICO / INTRANSITÁVEL"
+            a["classificacao"] = classe
+            a["cor_rgb"] = cor_rgb
             salvar_alertas(alertas)
             return
 
@@ -85,6 +94,7 @@ def registrar_novo(bairro, severidade, descricao):
         "bacia": info["bacia"],
         "indice_risco": indice,
         "classificacao": classe,
+        "cor_rgb": cor_rgb,
         "descricao": descricao,
         "confirmacoes": 1,
         "timestamp": datetime.now().strftime("%d/%m/%Y %H:%M")
@@ -111,7 +121,7 @@ st.markdown("""
     <div style="background: linear-gradient(90deg, #0f2027, #203a43, #2c5364); padding: 1.4rem; border-radius: 10px; color: white; margin-bottom: 1rem;">
         <h2 style="margin:0;">🌊 Sistema Comunitário de Alertas e Rotas Seguras — Vila Velha / ES</h2>
         <p style="margin:0.4rem 0 0 0; opacity:0.9;">
-            Inteligência Hiperlocal: Relatos cidadãos + Topografia das 16 regiões e 4 bacias hidrográficas | <b>ThomasInfoTech</b>
+            Inteligência Hiperlocal: Relatos cidadãos + Topografia das 17 regiões e 4 bacias hidrográficas | <b>ThomasInfoTech</b>
         </p>
     </div>
 """, unsafe_allow_html=True)
@@ -154,19 +164,32 @@ with st.sidebar:
         if st.button("⚡ Simular Temporal em Vila Velha", use_container_width=True):
             registrar_novo("Cobilândia", 4, "Água cobrindo pneu próximo ao Canal de Guaranhuns (Intransitável).")
             registrar_novo("Praia de Itaparica", 3, "Água até metade da roda na Av. Estudante José Júlio de Souza.")
-            registrar_novo("Glória", 2, "Água na calçada próximo ao polo comercial.")
+            registrar_novo("Glória", 1, "Poças leves próximo ao polo comercial (Passagem livre).")
             st.rerun()
 
 aba_mapa, aba_gestao = st.tabs(["🗺️ Mapa de Incidentes e Rotas", "📄 Defesa Civil e Gestão"])
 alertas = carregar_alertas()
 
 with aba_mapa:
-    st.subheader("🗺️ Mapa de Incidentes Ativos")
+    st.subheader("🗺️ Mapa de Incidentes Ativos (🟢 Livre | 🟡 Atenção | 🔴 Crítico)")
     if not alertas:
         st.info("✅ **Maré Baixa / Via Livre:** Nenhum ponto de alagamento ativo registrado no momento. Utilize o menu ao lado para reportar uma ocorrência.")
     else:
+        for a in alertas:
+            if "cor_rgb" not in a:
+                risco_tmp = a.get("classificacao", "")
+                a["cor_rgb"] = COR_VERMELHO if "CRÍTICO" in risco_tmp else (COR_AMARELO if "ATENÇÃO" in risco_tmp else COR_VERDE)
         df = pd.DataFrame(alertas)
-        st.map(df, latitude="lat", longitude="lon", size=250, zoom=12)
+        camada = pdk.Layer(
+            "ScatterplotLayer",
+            data=df,
+            get_position="[lon, lat]",
+            get_fill_color="cor_rgb",
+            get_radius=320,
+            pickable=True,
+        )
+        visao = pdk.ViewState(latitude=-20.355, longitude=-40.310, zoom=12, pitch=0)
+        st.pydeck_chart(pdk.Deck(layers=[camada], initial_view_state=visao, tooltip={"text": "{bairro}\n{classificacao}\nBacia: {bacia}"}))
 
         st.subheader("📋 Boletim de Vias Monitoradas (Agrupamento Haversine 200m)")
         for a in reversed(alertas):
@@ -187,22 +210,21 @@ with aba_gestao:
     mais_afetado = max(alertas, key=lambda x: x["indice_risco"])["bairro"] if alertas else "Nenhum"
 
     m1, m2, m3 = st.columns(3)
-    m1.metric("Total de Ocorrências Ativas", len(alertas))
-    m2.metric("Pontos Críticos (Vermelho)", criticos)
-    m3.metric("Bairro Mais Afetado", mais_afetado)
-
-    if alertas:
-        csv = pd.DataFrame(alertas).to_csv(index=False).encode("utf-8-sig")
-        st.download_button(
-            label="📥 Exportar Relatório Oficial (CSV / Excel)",
-            data=csv,
-            file_name=f"relatorio_defesa_civil_vv_{datetime.now().strftime('%Y%m%d_%H%M')}.csv",
-            mime="text/csv",
-            type="primary"
-        )
-
-    st.divider()
-    if st.button("🧹 Limpar Histórico / Encerrar Ocorrências (Tempo Firme)"):
-        salvar_alertas([])
-        st.success("Histórico limpo com sucesso! Painel zerado.")
-        st.rerun()
+m1.metric("Total de Ocorrências Ativas", len(alertas))
+m2.metric("Pontos Críticos (Vermelho)", criticos)
+m3.metric("Bairro Mais Afetado", mais_afetado)
+if alertas:
+df_export = df.drop(columns=["cor_rgb"], errors="ignore")
+csv = df_export.to_csv(index=False).encode("utf-8-sig")
+st.download_button(
+label="📥 Exportar Relatório Oficial (CSV / Excel)",
+data=csv,
+file_name=f"relatorio_defesa_civil_vv_{datetime.now().strftime('%Y%m%d_%H%M')}.csv",
+mime="text/csv",
+type="primary"
+)
+st.divider()
+if st.button("🧹 Limpar Histórico / Encerrar Ocorrências (Tempo Firme)"):
+salvar_alertas([])
+st.success("Histórico limpo com sucesso! Painel zerado.")
+st.rerun()
