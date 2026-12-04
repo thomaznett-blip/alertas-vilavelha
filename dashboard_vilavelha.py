@@ -189,7 +189,7 @@ with aba_mapa:
             pickable=True,
         )
         visao = pdk.ViewState(latitude=-20.355, longitude=-40.310, zoom=12, pitch=0)
-        st.pydeck_chart(pdk.Deck(map_style="light"pdk.Deck(layers=[camada], initial_view_state=visao, tooltip={"text": "{bairro}\n{classificacao}\nBacia: {bacia}"}))
+        st.pydeck_chart(pdk.Deck(map_style="light",(layers=[camada], initial_view_state=visao, tooltip={"text": "{bairro}\n{classificacao}\nBacia: {bacia}"}))
 
         st.subheader("📋 Boletim de Vias Monitoradas (Agrupamento Haversine 200m)")
         for a in reversed(alertas):
