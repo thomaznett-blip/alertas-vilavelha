@@ -210,19 +210,19 @@ with aba_gestao:
     mais_afetado = max(alertas, key=lambda x: x["indice_risco"])["bairro"] if alertas else "Nenhum"
 
     m1, m2, m3 = st.columns(3)
-m1.metric("Total de Ocorrências Ativas", len(alertas))
+m1.metric("Total de Ocorrências A tivas", len(alertas))
 m2.metric("Pontos Críticos (Vermelho)", criticos)
 m3.metric("Bairro Mais Afetado", mais_afetado)
 if alertas:
-df_export = df.drop(columns=["cor_rgb"], errors="ignore")
-csv = df_export.to_csv(index=False).encode("utf-8-sig")
-st.download_button(
-label="📥 Exportar Relatório Oficial (CSV / Excel)",
-data=csv,
-file_name=f"relatorio_defesa_civil_vv_{datetime.now().strftime('%Y%m%d_%H%M')}.csv",
-mime="text/csv",
-type="primary"
-)
+    df_export = df.drop(columns=["cor_rgb"], errors="ignore")
+    csv = df_export.to_csv(index=False).encode("utf-8-sig")
+    st.download_button(
+        label="📥 Exportar Relatório Oficial (CSV / Excel)",
+        data=csv,
+        file_name=f"relatorio_defesa_civil_vv_{datetime.now().strftime('%Y%m%d_%H%M')}.csv",
+        mime="text/csv",
+        type="primary"
+    )
 st.divider()
 if st.button("🧹 Limpar Histórico / Encerrar Ocorrências (Tempo Firme)"):
 salvar_alertas([])
