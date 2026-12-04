@@ -215,10 +215,6 @@ with aba_mapa:
             with st.container(border=True):
                 col1, col2, col3 = st.columns([3, 2, 1])
                 col1.markdown(f"### {cor} {a['bairro']} — `{risco}`")
-col2.write(f"Bacia: {a['bacia']}")
-col2.write(f"Altitude Base: {a['altitude']} m | Índice Risco: {a['indice_risco']}")
-col3.metric("Confirmações", a["confirmacoes"])
-col3.caption(f"🕒 {a['timestamp']}")
 with aba_gestao:
     st.subheader("📊 Painel Tático — Defesa Civil (COMPDEC Vila Velha)")
     criticos = sum(1 for a in alertas if "CRÍTICO" in a.get("classificacao", ""))
