@@ -225,6 +225,6 @@ if alertas:
     )
 st.divider()
 if st.button("🧹 Limpar Histórico / Encerrar Ocorrências (Tempo Firme)"):
-salvar_alertas([])
-st.success("Histórico limpo com sucesso! Painel zerado.")
-st.rerun()
+    salvar_alertas([])
+    st.success("Histórico limpo com sucesso! Painel zerado.")
+    st.rerun()
