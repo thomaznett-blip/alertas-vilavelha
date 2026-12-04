@@ -215,7 +215,6 @@ with aba_mapa:
             with st.container(border=True):
                 col1, col2, col3 = st.columns([3, 2, 1])
                 col1.markdown(f"### {cor} {a['bairro']} — `{risco}`")
-col1.write(f"Referência: {a.get('referencia', 'Eixo principal')} | Situação: {a['descricao']}")
 col2.write(f"Bacia: {a['bacia']}")
 col2.write(f"Altitude Base: {a['altitude']} m | Índice Risco: {a['indice_risco']}")
 col3.metric("Confirmações", a["confirmacoes"])
